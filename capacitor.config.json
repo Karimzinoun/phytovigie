@@ -1,0 +1,7 @@
+{
+  "appId": "com.iainas.phytovigie",
+  "appName": "PhytoVigie",
+  "webDir": "dist",
+  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false },
+  "plugins": { "SystemBars": { "insetsHandling": "native", "style": "DARK" } }
+}

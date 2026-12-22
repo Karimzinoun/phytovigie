@@ -1,0 +1,26 @@
+{
+  "name": "phytovigie",
+  "version": "1.0.0",
+  "description": "Surveillance sanitaire des cultures en serre et plein champ",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/backend.test.mjs",
+    "apk": "bash scripts/apk.sh"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.2",
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/share": "^8.0.3",
+    "@electric-sql/pglite": "^0.6.4",
+    "@fontsource-variable/cairo": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.2",
+    "esbuild": "^0.28.2"
+  },
+  "private": true,
+  "type": "module"
+}
