@@ -4,6 +4,7 @@ import { leaf } from './leaf.js';
 import { call, configured, preview, demo, setDemo, loadConfig } from './api.js';
 import { native, printPage, saveText } from './native.js';
 import * as store from './store.js';
+import { SEV, nSectors, sectorOf, sectorRows, sName, rowOf, indexedPlan, indexedMap, legend, columns, bars } from './report.js';
 const { S, uid, today, iso } = store;
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -57,9 +58,12 @@ function plan(p, foyers, { pick, mini } = {}) {
   for (let i = 0; i < n; i++) rows += `<rect x="${(i * g + g * .22).toFixed(1)}" y="8" width="${(g * .56).toFixed(1)}" height="${H - 16}" rx="${Math.min(g * .28, 4).toFixed(1)}"/>`;
   // Traits de longueur nulle à bouts ronds : ils restent circulaires quand le plan s'étire.
   const dot = o => { if (o.x == null) return ''; const d = `M${(o.x * W).toFixed(1)} ${(o.y * H).toFixed(1)}h.01`; return `<g class="dot s${o.cur_severity || o.severity || 3}" ${mini || pick ? '' : `data-go="foyer-${o.id}" tabindex="0" role="link" aria-label="${esc(title(o))}"`}><path class="hit" d="${d}"/><path class="ring" d="${d}"/><path class="core" d="${d}"/></g>`; };
-  return `<svg class="plan ${p.kind} ${pick ? 'pick' : ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" ${pick ? 'id="pick"' : ''} role="img" aria-label="${esc(p.name)}"><rect class="ground" width="${W}" height="${H}" rx="${p.kind === 'serre' ? 10 : 0}"/><g class="rows">${rows}</g>${p.kind === 'serre' ? `<path class="aisle" d="M0 ${H / 2}H${W}"/>` : ''}${foyers.map(dot).join('')}</svg>`;
+  const S = nSectors(p); let cut = '', names = '';
+  for (let s = 0; s < S && S > 1; s++) { const [a, b] = sectorRows(p, s); if (s) cut += `<path class="cut" d="M${(a / p.rows * W).toFixed(1)} 0V${H}"/>`; if (!mini && (S <= 10 || s % 2 === 0)) names += `<span style="left:${((a + b) / 2 / p.rows * 100).toFixed(1)}%">${sName(s)}</span>`; }
+  const svg = `<svg class="plan ${p.kind} ${pick ? 'pick' : ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" ${pick ? 'id="pick"' : ''} role="img" aria-label="${esc(p.name)}"><rect class="ground" width="${W}" height="${H}" rx="${p.kind === 'serre' ? 10 : 0}"/><g class="rows">${rows}</g>${p.kind === 'serre' ? `<path class="aisle" d="M0 ${H / 2}H${W}"/>` : ''}${cut}${foyers.map(dot).join('')}</svg>`;
+  return names ? `<div class="pl" dir="ltr">${svg}<div class="sn" aria-hidden="true">${names}</div></div>` : svg;
 }
-const where = (o, p) => [o.x != null && p ? `${t('row')} ${Math.min(p.rows, Math.floor(o.x * p.rows) + 1)} · ${t('ofLength', { n: Math.round(o.y * 100) })}` : '', o.place].filter(Boolean).join(' · ');
+const where = (o, p) => [o.x != null && p ? `${nSectors(p) > 1 ? sName(sectorOf(o, p)) + ' · ' : ''}${t('row')} ${rowOf(o, p) + 1} · ${t('ofLength', { n: Math.round(o.y * 100) })}` : '', o.place].filter(Boolean).join(' · ');
 
 const thumb = (o, cls = '') => { const ph = photosOf(o.id).at(-1); return ph ? `<img class="th ${cls}" src="${esc(ph.thumb)}" alt="">` : `<span class="th ${cls}">${icon(o.category)}</span>`; };
 const card = (o, extra = '') => `<a class="row" href="#foyer-${o.id}">${thumb(o)}<span class="rb"><b>${esc(title(o))}</b><span>${esc(pname(o))} · ${esc(where(o, S.plots.get(o.plot_id)) || fmtDate(o.date, { day: 'numeric', month: 'short' }))}</span>${extra || `<span class="tags">${sev(o.cur_severity)}${stat(o.status)}${o.pending ? `<span class="st wait">${t('pending')}</span>` : ''}</span>`}</span></a>`;
@@ -92,8 +96,8 @@ function foyerBody() {
   if (F.view === 'plan') return `<div class="plans">${plotsOn().filter(p => os.some(o => o.plot_id === p.id)).map(p => `<section><h2><a href="#plot-${p.id}">${esc(p.name)}</a></h2>${plan(p, os.filter(o => o.plot_id === p.id))}</section>`).join('')}</div>`;
   return `<div class="grid">${os.map(o => card(o)).join('')}</div>`;
 }
-V.foyers = () => `${head(t('foyers'), '', `<div class="seg" role="group">${['list', 'plan', 'map'].map(v => `<button data-act="view" data-v="${v}" aria-pressed="${F.view === v}">${t(v)}</button>`).join('')}</div>`)}
-  <div class="filters"><input id="q" type="search" placeholder="${t('search')}" aria-label="${t('search')}" value="${esc(F.q)}"><select id="fst" aria-label="${t('status')}">${opt('open', t('open'), F.st)}${opt('', t('allM'), F.st)}${['actif', 'traite', 'resolu'].map(s => opt(s, t(s), F.st)).join('')}</select><select id="fcat" aria-label="${t('type')}">${opt('', `${t('type')} : ${t('allM')}`, F.cat)}${CATS.map(c => opt(c, t(c), F.cat)).join('')}</select><select id="fplot" aria-label="${t('plot')}">${opt('', `${t('plots')} : ${t('all')}`, F.plot)}${plotsOn().map(p => opt(p.id, p.name, F.plot)).join('')}</select></div><div id="list">${foyerBody()}</div>`;
+V.foyers = () => { if (!S.plots.has(F.plot)) F.plot = ''; return `${head(t('foyers'), '', `<div class="seg" role="group">${['list', 'plan', 'map'].map(v => `<button data-act="view" data-v="${v}" aria-pressed="${F.view === v}">${t(v)}</button>`).join('')}</div>`)}
+  <div class="filters"><input id="q" type="search" placeholder="${t('search')}" aria-label="${t('search')}" value="${esc(F.q)}"><select id="fst" aria-label="${t('status')}">${opt('open', t('open'), F.st)}${opt('', t('allM'), F.st)}${['actif', 'traite', 'resolu'].map(s => opt(s, t(s), F.st)).join('')}</select><select id="fcat" aria-label="${t('type')}">${opt('', `${t('type')} : ${t('allM')}`, F.cat)}${CATS.map(c => opt(c, t(c), F.cat)).join('')}</select><select id="fplot" aria-label="${t('plot')}">${opt('', `${t('plots')} : ${t('all')}`, F.plot)}${plotsOn().map(p => opt(p.id, p.name, F.plot)).join('')}</select></div><div id="list">${foyerBody()}</div>`; };
 
 let mapObj;
 async function drawMap() {
@@ -110,7 +114,6 @@ async function drawMap() {
     L.circleMarker(ll, o ? { radius: 6 + o.cur_severity, weight: 2, color: '#fff', fillColor: SEV[o.cur_severity], fillOpacity: 1 } : { radius: 16, weight: 2, color: '#13707a', fillOpacity: .12 }).bindPopup(a).addTo(mapObj);
   }
 }
-const SEV = ['', '#f2c230', '#ee9a22', '#dd6a1f', '#c23a22', '#86152a'];
 
 const FIELD = { plot_id: 'plot', date: 'date', category: 'type', problem: 'problem', problem_text: 'describe', severity: 'severity', affected: 'affected', checked: 'checked', organs: 'organs', notes: 'notes', place: 'place', x: 'location', y: 'location', lat: 'gps', lng: 'gps' };
 const val = (k, v) => v == null || v === '' || v.length === 0 ? '—' : k === 'plot_id' ? S.plots.get(v)?.name || '—' : k === 'category' ? t(v) : k === 'problem' ? byKey[v]?.name[lang] || v : k === 'severity' ? t('s' + v) : k === 'date' ? fmtDate(v) : k === 'organs' ? v.map(organ).join(', ') : (k === 'x' || k === 'y') ? Math.round(v * 100) + ' %' : v;
@@ -132,7 +135,7 @@ V.foyer = id => {
 let N = null; // saisie en cours, gardée si l'on consulte le guide
 const blank = () => ({ plot_id: plotsOn().length === 1 ? plotsOn()[0].id : '', date: today(), category: '', problem: '', problem_text: '', severity: 0, affected: '', checked: '', organs: [], notes: '', x: null, y: null, lat: null, lng: null, place: '', photos: [] });
 V.report = () => { if (!plotsOn().length) return emptyPlots(); if (!N || N.edit) N = blank(); return form(); };
-V.edit = id => { const o = S.obs.get(id); if (!o || o.deleted || !canEdit(o)) return V.foyer(id); if (N?.edit !== id) N = { ...blank(), ...o, problem: o.problem || (o.problem_text ? 'other' : ''), edit: id, photos: [], reason: '' }; return form(); };
+V.edit = id => { const o = S.obs.get(id); if (!o || o.deleted || !S.plots.has(o.plot_id) || !canEdit(o)) return V.foyer(id); if (N?.edit !== id) N = { ...blank(), ...o, problem: o.problem || (o.problem_text ? 'other' : ''), edit: id, photos: [], reason: '' }; return form(); };
 const problemOptions = () => { const crop = S.plots.get(N.plot_id)?.crop, l = CATALOG.filter(c => (!N.category || c.cat === N.category) && (!crop || crop === 'autre' || c.crops.includes('*') || c.crops.includes(crop) || c.key === N.problem)); return opt('', t('unknown'), N.problem) + l.map(c => opt(c.key, c.name[lang], N.problem)).join('') + opt('other', t('otherProblem'), N.problem); };
 // Deux boutons : dans l'APK, seul « capture » ouvre l'appareil photo.
 const photoPick = id => `<label class="addph">${icon('camera')}${t('takePhoto')}<input data-ph="${id}" type="file" accept="image/*" capture="environment"></label><label class="addph">${icon('gallery')}${t('fromGallery')}<input id="${id}" data-ph="${id}" type="file" accept="image/*" multiple></label>`;
@@ -154,7 +157,7 @@ const form = () => `${head(t(N.edit ? 'correct' : 'newFoyer'), N.edit ? 'foyer-'
 
 async function saveObs() {
   const int = v => v === '' || v == null ? null : Math.max(0, Math.round(+v)), err = k => { $('.err').textContent = t(k); };
-  if (!N.plot_id) return err('e_PLACE');
+  if (!S.plots.has(N.plot_id)) return err('e_PLACE');
   if (!N.category || !N.severity) return err('e_NOTE');
   const d = { plot_id: N.plot_id, date: N.date || today(), category: N.category, problem: N.problem && N.problem !== 'other' ? N.problem : null, problem_text: N.problem === 'other' ? N.problem_text.trim() || null : null, severity: N.severity, affected: int(N.affected), checked: int(N.checked), organs: N.organs, notes: N.notes?.trim() || null, x: N.x, y: N.y, lat: N.lat, lng: N.lng, place: N.place?.trim() || null };
   if (d.affected != null && d.checked != null && d.affected > d.checked) return err('e_COUNT');
@@ -195,9 +198,9 @@ V.guide = key => {
 };
 
 // ───────────── Parcelles, équipe, entreprises ─────────────
-V.plots = () => { const l = [...S.plots.values()].sort((a, b) => a.archived - b.archived || a.name.localeCompare(b.name, lang, { numeric: true })); return l.length ? `${head(t('plots'), 'more', chief() ? `<button class="btn" data-act="plot-edit">${t('add')}</button>` : '')}<div class="plans">${l.map(p => { const f = open().filter(o => o.plot_id === p.id); return `<section class="${p.archived ? 'off' : ''}"><a href="#plot-${p.id}">${plan(p, f, { mini: true })}<h2>${esc(p.name)}</h2></a><p class="mut">${[t(p.kind), t(p.crop), p.variety && esc(p.variety), p.area_ha && num(p.area_ha) + ' ha', p.archived && t('archived')].filter(Boolean).join(' · ')}</p></section>`; }).join('')}</div>` : emptyPlots(); };
+V.plots = () => { const l = [...S.plots.values()].sort((a, b) => a.archived - b.archived || a.name.localeCompare(b.name, lang, { numeric: true })); return l.length ? `${head(t('plots'), 'more', chief() ? `<button class="btn" data-act="plot-edit">${t('add')}</button>` : '')}<div class="plans">${l.map(p => { const f = open().filter(o => o.plot_id === p.id); return `<section class="${p.archived ? 'off' : ''}"><a href="#plot-${p.id}">${plan(p, f, { mini: true })}<h2>${esc(p.name)}</h2></a><p class="mut">${[t(p.kind), t(p.crop), p.variety && esc(p.variety), p.area_ha && num(p.area_ha) + ' ha', nSectors(p) > 1 && t('nSectors', { n: nSectors(p) }), p.archived && t('archived')].filter(Boolean).join(' · ')}</p>${chief() ? `<div class="acts"><button class="btn sec" data-act="plot-edit" data-id="${p.id}">${t('edit')}</button><button class="btn sec bad" data-act="plot-del" data-id="${p.id}">${t('del')}</button></div>` : ''}</section>`; }).join('')}</div>` : emptyPlots(); };
 V.plot = id => { const p = S.plots.get(id); if (!p) return V.plots(); const f = alive().filter(o => o.plot_id === id).sort((a, b) => b.date < a.date ? -1 : 1), act = f.filter(o => o.status !== 'resolu');
-  return `${head(esc(p.name), 'plots', chief() ? `<button class="btn sec" data-act="plot-edit" data-id="${id}">${t('edit')}</button>` : '')}<p class="mut">${[t(p.kind), t(p.crop), p.variety && esc(p.variety), p.area_ha && num(p.area_ha) + ' ha', `${t('rows')} : ${p.rows}`, p.planted && `${t('planted')} : ${fmtDate(p.planted)}`].filter(Boolean).join(' · ')}</p><div class="planbox">${plan(p, act)}</div><section><h2>${t('foyers')}</h2><div class="grid">${f.map(o => card(o)).join('') || `<p class="mut">${t('healthy')}</p>`}</div></section>`; };
+  return `${head(esc(p.name), 'plots')}<p class="mut">${[t(p.kind), t(p.crop), p.variety && esc(p.variety), p.area_ha && num(p.area_ha) + ' ha', `${t('rows')} : ${p.rows}`, nSectors(p) > 1 && t('nSectors', { n: nSectors(p) }), p.planted && `${t('planted')} : ${fmtDate(p.planted)}`].filter(Boolean).join(' · ')}</p><div class="planbox">${plan(p, act)}</div>${chief() ? `<div class="acts pa"><button class="btn sec" data-act="plot-edit" data-id="${id}">${t('edit')}</button><button class="btn sec bad" data-act="plot-del" data-id="${id}">${t('del')}</button></div>` : ''}<section><h2>${t('foyers')}</h2><div class="grid">${f.map(o => card(o)).join('') || `<p class="mut">${t('healthy')}</p>`}</div></section>`; };
 
 const remote = { users: {}, companies: null };
 async function load(k, id) { try { if (k === 'companies') remote.companies = await call('companies', { token: store.token() }); else remote.users[id || ''] = await call('users', { token: store.token(), company: id || null }); if (['team', 'companies', 'company'].includes(route()[0])) render(true); } catch (e) { fail(e); } }
@@ -208,22 +211,58 @@ V.company = id => { const c = remote.companies?.find(x => x.id === id); if (!c) 
   return `${head(esc(c.name), 'companies')}<p class="mut">${t('code')} : <b>${esc(c.code)}</b></p><form id="fco" class="form" data-id="${id}">${field(t('companyName'), `<input id="co-name" required maxlength="80" value="${esc(c.name)}">`)}<label class="ck"><input type="checkbox" id="co-active" ${c.active ? 'checked' : ''}>${t('activeCo')}</label><p class="err" role="alert"></p><button class="btn">${t('save')}</button></form><section class="gap"><div class="vh"><h2>${t('accounts')}</h2><button class="btn" data-act="user-edit" data-co="${id}">${t('add')}</button></div>${userRows(remote.users[id], id)}</section>`; };
 
 // ───────────── Rapport ─────────────
-const R = { from: '', to: '', plot: '' };
-const repRows = () => alive().filter(o => o.date >= R.from && o.date <= R.to && (!R.plot || o.plot_id === R.plot)).sort((a, b) => a.date < b.date ? -1 : 1);
+const R = { from: '', to: '', plot: '', split: '' };
+const repRows = () => alive().filter(o => o.date >= R.from && o.date <= R.to && (!R.plot || o.plot_id === R.plot)).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.created_at < b.created_at ? -1 : 1);
+// Un point par jour, semaine ou mois selon la longueur de la période.
+function timeline(l) {
+  const D = x => { const [y, m, d] = x.split('-').map(Number); return new Date(y, m - 1, d); }, a = D(R.from), end = D(R.to), days = Math.round((end - a) / 864e5) + 1, unit = days <= 16 ? 'day' : days <= 190 ? 'week' : 'month', out = [];
+  if (unit === 'week') a.setDate(a.getDate() - (a.getDay() + 6) % 7); if (unit === 'month') a.setDate(1);
+  while (a <= end && out.length < 120) {
+    const s = iso(a); if (unit === 'month') a.setMonth(a.getMonth() + 1); else a.setDate(a.getDate() + (unit === 'day' ? 1 : 7)); const e = iso(a);
+    out.push({ n: l.filter(o => o.date >= s && o.date < e).length, label: fmtDate(s, unit === 'month' ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'numeric' }), full: unit === 'week' ? t('weekOf', { d: fmtDate(s) }) : fmtDate(s, unit === 'month' ? { month: 'long', year: 'numeric' } : undefined) });
+  }
+  return { unit, out };
+}
+const tally = (l, key) => { const m = new Map(); for (const o of l) { const k = key(o); m.has(k) || m.set(k, []); m.get(k).push(o); } return [...m]; };
+function sectorTable(p, f) {
+  const sum = (name, g) => { const un = g.filter(x => x.o.status !== 'resolu'), top = tally(un.length ? un : g, x => title(x.o)).sort((a, b) => b[1].length - a[1].length)[0]; return `<tr><td>${name}</td><td>${g.length}</td><td>${un.length}</td><td>${un.length ? sev(Math.max(...un.map(x => x.o.cur_severity))) : '—'}</td><td>${top ? esc(top[0]) : '—'}</td><td>${g.map(x => x.n).join(', ') || '—'}</td></tr>`; };
+  const no = f.filter(x => x.o.x == null);
+  return `<div class="scroll"><table class="sect"><thead><tr>${['sector', 'foyers', 'unresolved', 'maxSev', 'mainProblem', 'idx'].map(k => `<th>${t(k)}</th>`).join('')}</tr></thead><tbody>${Array.from({ length: nSectors(p) }, (_, s) => { const [a, b] = sectorRows(p, s); return sum(`<b>${sName(s)}</b> <span class="mut">${t('rowsAB', { a: a + 1, b })}</span>`, f.filter(x => sectorOf(x.o, p) === s)); }).join('')}${no.length ? sum(t('noPos'), no) : ''}</tbody></table></div>`;
+}
+function plotReport(p, f) {
+  const S = nSectors(p), cut = R.split && S > 1, no = f.filter(x => x.o.x == null);
+  return `<section class="rp ${cut ? S > 6 ? 'wide long' : 'wide' : ''}"><h3>${esc(p.name)}</h3><p class="mut">${[t(p.kind), t(p.crop), p.variety && esc(p.variety), p.area_ha && num(p.area_ha) + ' ha', `${t('rows')} : ${p.rows}`, S > 1 && t('nSectors', { n: S })].filter(Boolean).join(' · ')}</p>
+  ${cut ? `<div class="secs">${Array.from({ length: S }, (_, s) => `<figure><figcaption>${t('sector')} ${s + 1}</figcaption>${indexedPlan(p, f, s)}</figure>`).join('')}</div>` : indexedPlan(p, f)}
+  ${S > 1 ? sectorTable(p, f) : no.length ? `<p class="mut">${t('noPos')} : ${t('idx')} ${no.map(x => x.n).join(', ')}</p>` : ''}</section>`;
+}
+function charts(l) {
+  const { unit, out } = timeline(l), isOpen = o => o.status !== 'resolu', ab = g => ({ a: g.filter(isOpen).length, b: g.filter(o => !isOpen(o)).length });
+  const probs = tally(l, title).sort((x, y) => y[1].length - x[1].length), more = probs.slice(7).flatMap(x => x[1]), per = tally(l, pname).sort((x, y) => y[1].length - x[1].length), rest = per.slice(9).flatMap(x => x[1]);
+  const two = `<p class="lg"><span class="k"><i></i>${t('unresolved')}</span><span class="k b"><i></i>${t('resolved')}</span></p>`;
+  const box = (h, body) => `<section><h3>${h}</h3>${body}</section>`, sevs = l.filter(isOpen);
+  return `<div class="chs">${box(t({ day: 'perDay', week: 'weekly', month: 'perMonth' }[unit]), columns(out))}
+  ${box(t('sevOpen'), sevs.length ? bars([1, 2, 3, 4, 5].map(n => ({ label: `${n} · ${t('s' + n)}`, a: sevs.filter(o => o.cur_severity === n).length, color: SEV[n] }))) : `<p class="mut">${t('heroNone')}</p>`)}
+  ${box(t('perType'), two + bars(CATS.map(c => ({ label: t(c), ...ab(l.filter(o => o.category === c)) }))))}
+  ${box(t('perProblem'), two + bars([...probs.slice(0, 7).map(([k, g]) => ({ label: k, ...ab(g) })), ...(more.length ? [{ label: t('others'), ...ab(more) }] : [])]))}
+  ${per.length > 1 ? box(t('perPlot'), two + bars([...per.slice(0, 9).map(([k, g]) => ({ label: k, ...ab(g) })), ...(rest.length ? [{ label: t('others'), ...ab(rest) }] : [])])) : ''}</div>`;
+}
 V.summary = () => {
   if (!R.from) { const d = new Date(); R.to = iso(d); d.setDate(d.getDate() - 30); R.from = iso(d); }
-  const l = repRows(), un = l.filter(o => o.status !== 'resolu'), ps = plotsOn().filter(p => l.some(o => o.plot_id === p.id));
-  return `${head(t('summary'), 'more')}<div class="filters noprint">${field(t('from'), `<input id="rfrom" type="date" value="${R.from}">`)}${field(t('to'), `<input id="rto" type="date" value="${R.to}">`)}${field(t('plot'), `<select id="rplot">${opt('', t('all'), R.plot)}${plotsOn().map(p => opt(p.id, p.name, R.plot)).join('')}</select>`)}</div>
+  if (!S.plots.has(R.plot)) R.plot = '';
+  const l = repRows(), un = l.filter(o => o.status !== 'resolu'), all = l.map((o, i) => ({ o, n: i + 1, label: `${i + 1} · ${title(o)} — ${pname(o)}` }));
+  const ps = [...S.plots.values()].filter(p => l.some(o => o.plot_id === p.id)).sort((a, b) => a.name.localeCompare(b.name, lang, { numeric: true })), map = indexedMap(all, ps);
+  return `${head(t('summary'), 'more')}<div class="filters noprint">${field(t('from'), `<input id="rfrom" type="date" value="${R.from}">`)}${field(t('to'), `<input id="rto" type="date" value="${R.to}">`)}${field(t('plot'), `<select id="rplot">${opt('', t('all'), R.plot)}${plotsOn().map(p => opt(p.id, p.name, R.plot)).join('')}</select>`)}${ps.some(p => nSectors(p) > 1) ? field(t('plansOpt'), `<select id="rsplit">${opt('', t('planWhole'), R.split)}${opt('1', t('planSplit'), R.split)}</select>`) : ''}</div>
   ${preview ? '' : `<div class="acts noprint"><button class="btn" data-act="print">${t('print')}</button><button class="btn sec" data-act="csv">${t('csv')}</button></div>`}
-  <article class="rep"><h2 class="rt">${t('repTitle')} · ${esc(S.session.company.name)}</h2><p>${fmtDate(R.from)} → ${fmtDate(R.to)}</p><div class="kp"><div><b>${l.length}</b>${t('reported')}</div><div><b>${un.length}</b>${t('unresolved')}</div><div><b>${un.filter(o => o.cur_severity >= 4).length}</b>${t('severe')}</div></div>
-  ${l.length ? `<h2>${t('byPlot')}</h2><div class="plans">${ps.map(p => `<section><b>${esc(p.name)}</b>${plan(p, l.filter(o => o.plot_id === p.id && o.status !== 'resolu'))}</section>`).join('')}</div>
-  <h2>${t('detail')}</h2><div class="scroll"><table><thead><tr>${['date', 'plot', 'type', 'problem', 'severity', 'status', 'incidence', 'location', 'lastSeen', 'author'].map(k => `<th>${t(k)}</th>`).join('')}</tr></thead><tbody>${l.map(o => `<tr><td>${fmtDate(o.date, { day: '2-digit', month: '2-digit', year: '2-digit' })}</td><td>${esc(pname(o))}</td><td>${t(o.category)}</td><td>${esc(title(o))}</td><td>${o.cur_severity} · ${t('s' + o.cur_severity)}</td><td>${t(o.status)}</td><td>${o.checked ? num((o.affected || 0) / o.checked * 100) + ' %' : '—'}</td><td>${esc(where(o, S.plots.get(o.plot_id)) || '—')}</td><td>${fmtDate(o.last_seen, { day: '2-digit', month: '2-digit', year: '2-digit' })}</td><td>${esc(o.author_name)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="mut">${t('noneInPeriod')}</p>`}</article>`;
+  <article class="rep"><h2 class="rt">${t('repTitle')} · ${esc(S.session.company.name)}</h2><p>${fmtDate(R.from)} → ${fmtDate(R.to)}${R.plot ? ' · ' + esc(S.plots.get(R.plot).name) : ''}</p><div class="kp"><div><b>${l.length}</b>${t('reported')}</div><div><b>${un.length}</b>${t('unresolved')}</div><div><b>${un.filter(o => o.cur_severity >= 4).length}</b>${t('severe')}</div></div>
+  ${l.length ? `${charts(l)}<h2 class="pb">${t('plansIdx')}</h2><p class="mut">${t('idxNote')}</p>${legend()}<div class="rps">${ps.map(p => plotReport(p, all.filter(x => x.o.plot_id === p.id))).join('')}</div>
+  ${map ? `<section class="gm"><h2>${t('gpsMap')}</h2>${map}${all.some(x => x.o.lat == null) ? `<p class="mut">${t('noGpsIdx')} ${all.filter(x => x.o.lat == null).map(x => x.n).join(', ')}</p>` : ''}</section>` : ''}
+  <h2>${t('detail')}</h2><div class="scroll"><table><thead><tr>${['idx', 'date', 'plot', 'type', 'problem', 'severity', 'status', 'incidence', 'location', 'lastSeen', 'author'].map(k => `<th>${t(k)}</th>`).join('')}</tr></thead><tbody>${all.map(({ o, n }) => `<tr><td><b>${n}</b></td><td>${fmtDate(o.date, { day: '2-digit', month: '2-digit', year: '2-digit' })}</td><td>${esc(pname(o))}</td><td>${t(o.category)}</td><td>${esc(title(o))}</td><td>${o.cur_severity} · ${t('s' + o.cur_severity)}</td><td>${t(o.status)}</td><td>${o.checked ? num((o.affected || 0) / o.checked * 100) + ' %' : '—'}</td><td>${esc(where(o, S.plots.get(o.plot_id)) || '—')}</td><td>${fmtDate(o.last_seen, { day: '2-digit', month: '2-digit', year: '2-digit' })}</td><td>${esc(o.author_name)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="mut">${t('noneInPeriod')}</p>`}</article>`;
 };
 function csv() {
   // Une cellule qui commence par = + - @ serait lue comme une formule par Excel.
   const cell = v => { let s = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
-  const h = ['date', 'plot', 'crop', 'type', 'problem', 'severity', 'status', 'affected', 'checked', 'organs', 'location'].map(k => t(k)).concat('Latitude', 'Longitude', t('notes'), t('lastSeen'), t('author'));
-  const rows = repRows().map(o => { const p = S.plots.get(o.plot_id); return [o.date, p.name, t(p.crop), t(o.category), title(o), o.cur_severity, t(o.status), o.affected, o.checked, (o.organs || []).map(organ).join(', '), where(o, p), o.lat, o.lng, o.notes, o.last_seen, o.author_name]; });
+  const h = ['idx', 'date', 'plot', 'sector', 'crop', 'type', 'problem', 'severity', 'status', 'affected', 'checked', 'organs', 'location'].map(k => t(k)).concat('Latitude', 'Longitude', t('notes'), t('lastSeen'), t('author'));
+  const rows = repRows().map((o, i) => { const p = S.plots.get(o.plot_id); return [i + 1, o.date, p.name, nSectors(p) > 1 && o.x != null ? sName(sectorOf(o, p)) : '', t(p.crop), t(o.category), title(o), o.cur_severity, t(o.status), o.affected, o.checked, (o.organs || []).map(organ).join(', '), where(o, p), o.lat, o.lng, o.notes, o.last_seen, o.author_name]; });
   return saveText(`phytovigie_${R.from}_${R.to}.csv`, '\ufeff' + [h, ...rows].map(r => r.map(cell).join(';')).join('\r\n'), 'text/csv');
 }
 
@@ -254,7 +293,7 @@ function dialog(h, body, save, on, btn = 'save', cls = '') {
 }
 async function submitDialog() {
   const b = $('.btn[value=ok]', dlg), v = id => $('#' + id, dlg)?.value; if (b) b.disabled = true;
-  try { await D.on(v); dlg.close(); } catch (e) { if (b) b.disabled = false; $('.err', dlg).textContent = t('e_' + (e.message in { FORBIDDEN: 1, INVALID: 1, GONE: 1, REASON: 1, DUPLICATE: 1, WEAK_PASSWORD: 1, BAD_PASSWORD: 1, NETWORK: 1 } ? e.message : 'SERVER')); if (e.message === 'SESSION') fail(e); }
+  try { await D.on(v); dlg.close(); } catch (e) { if (b) b.disabled = false; $('.err', dlg).textContent = t('e_' + (e.message in { FORBIDDEN: 1, INVALID: 1, GONE: 1, REASON: 1, DUPLICATE: 1, WEAK_PASSWORD: 1, BAD_PASSWORD: 1, NETWORK: 1, SECTORS: 1 } ? e.message : 'SERVER')); if (e.message === 'SESSION') fail(e); }
 }
 function fail(e) { if (e.message === 'SESSION') { dlg.open && dlg.close(); S.expired = true; render(); } else toast(t(e.message === 'NETWORK' ? 'e_NETWORK' : e.message === 'FORBIDDEN' ? 'e_FORBIDDEN' : 'e_SERVER')); }
 let tm; function toast(s) { const e = $('#toast'); e.textContent = s; e.className = 'on'; clearTimeout(tm); tm = setTimeout(() => { e.className = ''; }, 4500); }
@@ -285,9 +324,13 @@ const A = {
   'obs-del': d => dialog(t('delTitle'), `<p>${t('delHelp')}</p>` + field(t('reason'), '<input id="d-r" required minlength="3" maxlength="500">'), true, async v => { if (v('d-r').trim().length < 3) throw new Error('REASON'); await store.push([{ op: 'obs.delete', d: { obs_id: d.id, reason: v('d-r').trim() } }]); go('foyers'); }, 'del', 'red'),
   'plot-edit': d => {
     const p = S.plots.get(d.id) || { kind: 'serre', crop: 'tomate', rows: 20 }; let ll = p.lat != null ? { lat: p.lat, lng: p.lng } : {};
-    dialog(t(d.id ? 'edit' : 'newPlot'), field(t('name'), `<input id="pl-name" required maxlength="80" value="${esc(p.name)}">`) + `<div class="two">${field(t('type'), `<select id="pl-kind">${['serre', 'champ'].map(k => opt(k, t(k), p.kind)).join('')}</select>`)}${field(t('crop'), `<select id="pl-crop">${CROPS.map(c => opt(c, t(c), p.crop)).join('')}</select>`)}${field(t('variety'), `<input id="pl-variety" maxlength="80" value="${esc(p.variety)}">`)}${field(t('area'), `<input id="pl-area" type="number" step="any" min="0" value="${esc(p.area_ha)}">`)}${field(t('rows'), `<input id="pl-rows" type="number" min="1" max="500" required value="${esc(p.rows)}">`)}${field(t('planted'), `<input id="pl-planted" type="date" value="${esc(p.planted)}">`)}</div><button type="button" class="btn sec" id="pl-gps" ${preview ? 'hidden' : ''}>${icon('gps')}${t('gps')}</button><p class="mut" id="pl-ll">${ll.lat != null ? t('gpsOk') : ''}</p>${d.id ? `<label class="ck"><input type="checkbox" id="pl-arch" ${p.archived ? 'checked' : ''}>${t('archive')}</label>` : ''}`, true,
-      async v => { if (!v('pl-name').trim()) throw new Error('INVALID'); await store.push([{ op: 'plot.save', d: { id: d.id || uid(), name: v('pl-name').trim(), kind: v('pl-kind'), crop: v('pl-crop'), variety: v('pl-variety').trim() || null, area_ha: v('pl-area') === '' ? null : +v('pl-area'), rows: +v('pl-rows'), planted: v('pl-planted') || null, lat: ll.lat ?? null, lng: ll.lng ?? null, archived: $('#pl-arch', dlg)?.checked || false } }]); toast(t('done')); });
+    dialog(t(d.id ? 'edit' : 'newPlot'), field(t('name'), `<input id="pl-name" required maxlength="80" value="${esc(p.name)}">`) + `<div class="two">${field(t('type'), `<select id="pl-kind">${['serre', 'champ'].map(k => opt(k, t(k), p.kind)).join('')}</select>`)}${field(t('crop'), `<select id="pl-crop">${CROPS.map(c => opt(c, t(c), p.crop)).join('')}</select>`)}${field(t('variety'), `<input id="pl-variety" maxlength="80" value="${esc(p.variety)}">`)}${field(t('area'), `<input id="pl-area" type="number" step="any" min="0" value="${esc(p.area_ha)}">`)}${field(t('rows'), `<input id="pl-rows" type="number" min="1" max="500" required value="${esc(p.rows)}">`)}${field(t('divide'), `<select id="pl-sectors">${Array.from({ length: Math.max(20, p.sectors || 1) }, (_, i) => opt(i + 1, i ? t('nSectors', { n: i + 1 }) : t('whole'), p.sectors || 1)).join('')}</select>`)}${field(t('planted'), `<input id="pl-planted" type="date" value="${esc(p.planted)}">`)}</div><p class="mut">${t('sectorHint')}</p><button type="button" class="btn sec" id="pl-gps" ${preview ? 'hidden' : ''}>${icon('gps')}${t('gps')}</button><p class="mut" id="pl-ll">${ll.lat != null ? t('gpsOk') : ''}</p>${d.id ? `<label class="ck"><input type="checkbox" id="pl-arch" ${p.archived ? 'checked' : ''}>${t('archive')}</label>` : ''}`, true,
+      async v => { if (!v('pl-name').trim()) throw new Error('INVALID'); if (+v('pl-sectors') > +v('pl-rows')) throw new Error('SECTORS'); await store.push([{ op: 'plot.save', d: { id: d.id || uid(), name: v('pl-name').trim(), kind: v('pl-kind'), crop: v('pl-crop'), variety: v('pl-variety').trim() || null, area_ha: v('pl-area') === '' ? null : +v('pl-area'), rows: +v('pl-rows'), sectors: +v('pl-sectors'), planted: v('pl-planted') || null, lat: ll.lat ?? null, lng: ll.lng ?? null, archived: $('#pl-arch', dlg)?.checked || false } }]); toast(t('done')); });
     $('#pl-gps').onclick = async e => { const b = e.currentTarget; b.disabled = true; try { const c = await locate(); ll = { lat: c.latitude, lng: c.longitude }; if ($('#pl-ll')) $('#pl-ll').textContent = t('gpsOk'); } catch { toast(t('gpsKo')); } b.disabled = false; };
+  },
+  'plot-del': d => {
+    const p = S.plots.get(d.id), n = alive().filter(o => o.plot_id === d.id).length;
+    dialog(t('delPlot', { p: esc(p.name) }), `<p>${n ? t('delPlotN', { n }) : t('delPlot0')}</p><p>${t('delPlotTip')}</p>`, true, async () => { await store.push([{ op: 'plot.delete', d: { id: d.id } }]); toast(t(navigator.onLine ? 'plotGone' : 'savedOff')); go('plots'); }, 'del', 'red');
   },
   'user-edit': d => {
     const u = (remote.users[d.co || ''] || []).find(x => x.id === d.id), roles = role() === 'admin' ? ['principal', 'agent'] : ['agent'];
@@ -313,7 +356,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.dataset.ph === 'n-file') { const cur = N; addPhotos([...e.target.files], cur.photos, () => { if (N === cur && $('#picks')) $('#picks').innerHTML = picks(); }); e.target.value = ''; }
-  const r = { rfrom: 'from', rto: 'to', rplot: 'plot' }[e.target.id]; if (r && (e.target.value || r === 'plot')) { R[r] = e.target.value; render(true); }
+  const r = { rfrom: 'from', rto: 'to', rplot: 'plot', rsplit: 'split' }[e.target.id]; if (r && (e.target.value || r === 'plot' || r === 'split')) { R[r] = e.target.value; render(true); }
 });
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target;

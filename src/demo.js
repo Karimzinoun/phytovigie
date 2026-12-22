@@ -7,7 +7,7 @@ const PW = 'demo-1234';
 export async function start() {
   const { PGlite } = await import(new URL('pglite/index.js', document.baseURI).href);
   let db;
-  try { db = await PGlite.create('idb://phytovigie-demo-1'); } catch { db = await PGlite.create(); }
+  try { db = await PGlite.create('idb://phytovigie-demo-2'); } catch { db = await PGlite.create(); }
   const ready = (await db.query(`select to_regprocedure('phyto.demo_ready()') is not null r`)).rows[0].r;
   if (!ready) await seed(db);
   await db.exec('set role anon');
@@ -30,10 +30,10 @@ async function seed(db) {
 
   const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
   const plots = [
-    ['Serre 1', 'serre', 'tomate', 'Ronde', 1.2, 48, 95, 30.182, -9.482], ['Serre 2', 'serre', 'tomate', 'Cerise', 1.0, 40, 80, 30.1838, -9.4795],
+    ['Serre 1', 'serre', 'tomate', 'Ronde', 1.2, 48, 95, 30.182, -9.482, 4], ['Serre 2', 'serre', 'tomate', 'Cerise', 1.0, 40, 80, 30.1838, -9.4795, 2],
     ['Serre 3', 'serre', 'poivron', 'Carré rouge', 0.8, 32, 110, 30.1805, -9.4781], ['Tunnel fraise', 'serre', 'fraise', '', 0.5, 24, 70, 30.1789, -9.4836],
-    ['Champ Est', 'champ', 'courgette', '', 2.4, 30, 40, 30.185, -9.474], ['Verger agrumes', 'champ', 'agrumes', 'Clémentine', 4.5, 22, 2000, 30.1772, -9.4752],
-  ].map(([name, kind, crop, variety, area_ha, rows, age, lat, lng]) => ({ id: uid(), name, kind, crop, variety, area_ha, rows, planted: day(age), lat, lng }));
+    ['Champ Est', 'champ', 'courgette', '', 2.4, 30, 40, 30.185, -9.474], ['Verger agrumes', 'champ', 'agrumes', 'Clémentine', 4.5, 22, 2000, 30.1772, -9.4752, 3],
+  ].map(([name, kind, crop, variety, area_ha, rows, age, lat, lng, sectors = 1]) => ({ id: uid(), name, kind, crop, variety, area_ha, rows, sectors, planted: day(age), lat, lng }));
   const send = async (who, ops) => { const r = await call('sync', { token: tk[who], since: 0, changes: JSON.stringify(ops.map(([op, d]) => ({ op_id: uid(), op, d }))) }); if (r.rejected.length) throw new Error('seed ' + JSON.stringify(r.rejected)); };
   await send('Ali', plots.map(p => ['plot.save', p]));
 

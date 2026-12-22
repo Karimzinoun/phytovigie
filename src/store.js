@@ -57,13 +57,14 @@ function rebuild() {
   for (const q of S.queue) if (!q.error) applyLocal(q);
 }
 function put(t, d) {
-  if (t === 'plot') S.plots.set(d.id, d);
+  if (t === 'plot') d.deleted ? S.plots.delete(d.id) : S.plots.set(d.id, d);
   else if (t === 'obs') S.obs.set(d.id, d);
   else { const m = t === 'event' ? S.events : S.photos; m.has(d.obs_id) || m.set(d.obs_id, []); m.get(d.obs_id).push(d); }
 }
 function applyLocal({ op, op_id, d, at }) {
   const me = { author_name: S.session.user.name, created_at: at, pending: true };
   if (op === 'plot.save') return put('plot', { ...d, pending: true });
+  if (op === 'plot.delete') return S.plots.delete(d.id);
   if (op === 'photo.add') return put('photo', { ...d, ...me });
   if (op === 'obs.create') return put('obs', { ...d, ...me, author_id: S.session.user.id, status: 'actif', cur_severity: d.severity, last_seen: d.date, deleted: false });
   const o = S.obs.get(d.obs_id); if (!o) return;

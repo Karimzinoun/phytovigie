@@ -69,6 +69,11 @@ create table if not exists phyto.plots (
   archived boolean not null default false,
   rev bigint not null
 );
+-- Secteurs (1 = parcelle complète) et suppression : ajoutés après la première version.
+alter table phyto.plots add column if not exists sectors int not null default 1 check (sectors between 1 and 50);
+alter table phyto.plots add column if not exists deleted boolean not null default false;
+alter table phyto.plots add column if not exists deleted_by text;
+alter table phyto.plots add column if not exists deleted_at timestamptz;
 create index if not exists plots_rev on phyto.plots (company_id, rev);
 
 create table if not exists phyto.observations (
@@ -242,7 +247,7 @@ begin
   if u.role <> 'admin' then raise exception 'FORBIDDEN'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'code', c.code, 'name', c.name, 'active', c.active,
       'users', (select count(*) from users x where x.company_id = c.id),
-      'observations', (select count(*) from observations o where o.company_id = c.id and not o.deleted)) order by lower(c.name))
+      'observations', (select count(*) from observations o where o.company_id = c.id and not o.deleted and not exists (select 1 from plots pl where pl.id = o.plot_id and pl.deleted))) order by lower(c.name))
     from companies c where not c.is_admin), '[]');
 end $$;
 
@@ -320,16 +325,29 @@ begin
     if u.role <> 'principal' then raise exception 'FORBIDDEN'; end if;
     p := jsonb_populate_record(null::phyto.plots, d);
     if exists (select 1 from plots where id = p.id and company_id <> u.company_id) then raise exception 'FORBIDDEN'; end if;
-    insert into plots(id, company_id, name, kind, crop, variety, area_ha, rows, planted, lat, lng, archived, rev)
-      values (p.id, u.company_id, btrim(p.name), p.kind, p.crop, p.variety, p.area_ha, coalesce(p.rows,20), p.planted, p.lat, p.lng, coalesce(p.archived,false), next_rev(u.company_id))
+    if exists (select 1 from plots where id = p.id and deleted) then raise exception 'GONE'; end if;
+    insert into plots(id, company_id, name, kind, crop, variety, area_ha, rows, sectors, planted, lat, lng, archived, rev)
+      values (p.id, u.company_id, btrim(p.name), p.kind, p.crop, p.variety, p.area_ha, coalesce(p.rows,20), coalesce(p.sectors,1), p.planted, p.lat, p.lng, coalesce(p.archived,false), next_rev(u.company_id))
     on conflict (id) do update set name = excluded.name, kind = excluded.kind, crop = excluded.crop, variety = excluded.variety,
-      area_ha = excluded.area_ha, rows = excluded.rows, planted = excluded.planted, lat = excluded.lat, lng = excluded.lng,
+      area_ha = excluded.area_ha, rows = excluded.rows,
+      -- Une ancienne version de l'application n'envoie pas les secteurs : on garde alors ceux enregistrés.
+      sectors = case when d ? 'sectors' then excluded.sectors else plots.sectors end, planted = excluded.planted, lat = excluded.lat, lng = excluded.lng,
       archived = excluded.archived, rev = excluded.rev;
+    return;
+  end if;
+
+  if p_op = 'plot.delete' then
+    if u.role <> 'principal' then raise exception 'FORBIDDEN'; end if;
+    -- La parcelle et ses foyers disparaissent de l'application, mais restent dans la base avec l'auteur et la date.
+    update plots set deleted = true, deleted_by = u.name, deleted_at = now(), rev = next_rev(u.company_id)
+     where id = (d->>'id')::uuid and company_id = u.company_id and not deleted;
+    if not found and not exists (select 1 from plots where id = (d->>'id')::uuid and company_id = u.company_id) then raise exception 'GONE'; end if;
     return;
   end if;
 
   if p_op = 'obs.create' then
     n := jsonb_populate_record(null::phyto.observations, d);
+    if exists (select 1 from plots where id = n.plot_id and company_id = u.company_id and deleted) then raise exception 'GONE'; end if;
     if not exists (select 1 from plots where id = n.plot_id and company_id = u.company_id) then raise exception 'FORBIDDEN'; end if;
     insert into observations(id, company_id, plot_id, date, category, problem, problem_text, severity, affected, checked, organs, notes,
         x, y, lat, lng, place, cur_severity, last_seen, author_id, author_name, rev)
@@ -339,7 +357,7 @@ begin
   end if;
 
   select * into o from observations where id = (d->>'obs_id')::uuid and company_id = u.company_id and not deleted for update;
-  if o.id is null then raise exception 'GONE'; end if;
+  if o.id is null or exists (select 1 from plots where id = o.plot_id and deleted) then raise exception 'GONE'; end if;
 
   if p_op = 'obs.followup' then
     e := jsonb_populate_record(null::phyto.events, d);
@@ -360,7 +378,7 @@ begin
     select jsonb_object_agg(key, value) into patch from jsonb_each(d->'set') where key = any(editable);
     if patch is null then raise exception 'INVALID'; end if;
     n := jsonb_populate_record(o, patch);
-    if not exists (select 1 from plots where id = n.plot_id and company_id = u.company_id) then raise exception 'FORBIDDEN'; end if;
+    if not exists (select 1 from plots where id = n.plot_id and company_id = u.company_id and not deleted) then raise exception 'FORBIDDEN'; end if;
     for k in select jsonb_object_keys(patch) loop
       if to_jsonb(o)->k is distinct from to_jsonb(n)->k then
         ch := ch || jsonb_build_object(k, jsonb_build_object('old', to_jsonb(o)->k, 'new', to_jsonb(n)->k));

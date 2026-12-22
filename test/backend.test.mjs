@@ -91,6 +91,30 @@ test('photos : relues à l’identique, cloisonnées, vignette vérifiée', asyn
   await assert.rejects(call('photo_put', { ...p, token: omar, id: id() }), /GONE/);
   await assert.rejects(call('photo_put', { ...p, id: id(), thumb: 'data:image/jpeg;base64,A" onerror="x' }), /INVALID/);
 });
+test('secteurs : enregistrés, bornés, gardés par une ancienne version', async () => {
+  const p = { ...plot, id: id(), name: 'Serre 9', sectors: 4 };
+  await sync(ali, [op('plot.save', p)]);
+  assert.equal((await find(sara, 'plot', p.id)).sectors, 4);
+  const { sectors, ...old } = p;
+  await sync(ali, [op('plot.save', { ...old, name: 'Serre 9 bis' })]);
+  const q = await find(ali, 'plot', p.id); assert.deepEqual([q.name, q.sectors], ['Serre 9 bis', 4]);
+  assert.equal((await sync(ali, [op('plot.save', { ...p, sectors: 0 })])).rejected[0].error, 'INVALID');
+  assert.equal((await find(ali, 'plot', plot.id)).sectors, 1);
+});
+test('suppression d’une parcelle : compte principal seulement, dans son entreprise, définitive', async () => {
+  const p = { ...plot, id: id(), name: 'À supprimer' }, o = { ...obs, id: id(), plot_id: p.id }, del = () => op('plot.delete', { id: p.id });
+  await sync(ali, [op('plot.save', p), op('obs.create', o)]);
+  assert.equal((await sync(sara, [del()])).rejected[0].error, 'FORBIDDEN');
+  assert.equal((await sync(omar, [del()])).rejected[0].error, 'GONE');
+  assert.equal((await find(ali, 'plot', p.id)).deleted, false);
+  const before = (await call('companies', { token: admin })).find(c => c.id === A).observations;
+  assert.deepEqual((await sync(ali, [del(), del()])).rejected, []);
+  const q = await find(sara, 'plot', p.id); assert.deepEqual([q.deleted, q.deleted_by], [true, 'Ali']);
+  assert.equal((await call('companies', { token: admin })).find(c => c.id === A).observations, before - 1);
+  const r = await sync(ali, [op('plot.save', p), op('obs.create', { ...o, id: id() }), op('obs.followup', { id: id(), obs_id: o.id, date: '2026-12-20', severity: 1, status: 'resolu' })]);
+  assert.deepEqual(r.rejected.map(x => x.error), ['GONE', 'GONE', 'GONE']);
+  assert.equal((await find(ali, 'obs', obs.id)).deleted, false);
+});
 test('synchronisation par pages, sans perte', async () => {
   const big = Array.from({ length: 4 }, () => Array.from({ length: 90 }, () => op('obs.create', { ...obs, id: id() })));
   for (const c of big) await sync(sara, c);
