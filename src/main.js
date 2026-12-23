@@ -17,7 +17,7 @@ applyLang();
 const I = {
   home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', foyers: 'M12 21s7-6.3 7-11.5A7 7 0 0 0 5 9.500C5 14.700 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', report: 'M12 5v14M5 12h14', guide: 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13', more: 'M4 7h16M4 12h16M4 17h16',
   plots: 'M3 20V10l9-6 9 6v10zM8 20v-9M12 20V9M16 20v-9', team: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.600 3.500 5.500', summary: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7M14 3v5h5', companies: 'M4 21V4h9v17M13 9h7v12M7 8h3M7 12h3M7 16h3M16 13h1M16 17h1M2 21h20',
-  sync: 'M20 11a8 8 0 0 0-14.500-4L3 9.500M3 4v5.500h5.500M4 13a8 8 0 0 0 14.500 4l2.500-2.500M21 20v-5.500h-5.500', gallery: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.500 9v.01', camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z', gps: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z', back: 'M15 5l-7 7 7 7', x: 'M6 6l12 12M18 6 6 18', warn: 'M12 4 2.500 20h19zM12 10v4M12 17v.5',
+  map: 'M9 4 3 6.500v13.500l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20', sync: 'M20 11a8 8 0 0 0-14.500-4L3 9.500M3 4v5.500h5.500M4 13a8 8 0 0 0 14.500 4l2.500-2.500M21 20v-5.500h-5.500', gallery: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.500 9v.01', camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z', gps: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z', back: 'M15 5l-7 7 7 7', x: 'M6 6l12 12M18 6 6 18', warn: 'M12 4 2.500 20h19zM12 10v4M12 17v.5',
   maladie: 'M12 3v4M12 17v4M3 12h4M17 12h4M5.600 5.600l2.800 2.800M15.600 15.600l2.800 2.800M5.600 18.400l2.800-2.800M15.600 8.400l2.800-2.800M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', ravageur: 'M12 8c3 0 4.500 2.500 4.500 6S14.500 20 12 20s-4.500-2.500-4.500-6S9 8 12 8zM9 5.500 10.500 8M15 5.500 13.500 8M7.500 12 4 10M7.500 15H3.500M8.500 18 5 20.500M16.500 12 20 10M16.500 15h4M15.500 18l3.500 2.500M12 8v12', virus: 'M12 3l7.500 4.500v9L12 21l-7.500-4.500v-9zM12 3v18M4.500 7.500l15 9M19.500 7.500l-15 9', carence: 'M12 20V8M12 12C8 12 5 10 5 5c5 0 7 3 7 7zM12 15c3 0 6-1 7-5-4-1-7 1-7 5M8 21h8', exces: 'M12 20V5M6 11l6-6 6 6M5 21h14', anomalie: 'M12 21a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17zM12 8v5M12 16.200v.3',
 };
 const icon = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[k]}"/></svg>`;
@@ -105,7 +105,7 @@ async function drawMap() {
   const pts = [...filtered().filter(o => o.lat != null).map(o => ({ o, ll: [o.lat, o.lng] })), ...plotsOn().filter(p => p.lat != null && (!F.plot || p.id === F.plot)).map(p => ({ p, ll: [p.lat, p.lng] }))];
   if (!pts.length) { el.outerHTML = `<p class="mut pad">${t('noGps')}</p>`; return; }
   const L = (await import('leaflet')).default; if (!el.isConnected) return;
-  mapObj?.remove(); mapObj = L.map(el);
+  mapObj?.remove(); mapObj = L.map(el); mapObj.attributionControl.setPrefix('Leaflet');
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapObj);
   // Cadrer avant de dessiner ; les foyers sont ajoutés en dernier pour rester au-dessus des parcelles.
   mapObj.fitBounds(L.latLngBounds(pts.map(x => x.ll)).pad(.25), { maxZoom: 17 });
@@ -140,7 +140,8 @@ const problemOptions = () => { const crop = S.plots.get(N.plot_id)?.crop, l = CA
 // Deux boutons : dans l'APK, seul « capture » ouvre l'appareil photo.
 const photoPick = id => `<label class="addph">${icon('camera')}${t('takePhoto')}<input data-ph="${id}" type="file" accept="image/*" capture="environment"></label><label class="addph">${icon('gallery')}${t('fromGallery')}<input id="${id}" data-ph="${id}" type="file" accept="image/*" multiple></label>`;
 const picks = () => N.photos.map((p, i) => `<span class="ph"><img src="${p.thumb}" alt=""><button type="button" data-act="ph-x" data-i="${i}" aria-label="${t('remove')}">${icon('x')}</button></span>`).join('');
-const gpsLine = () => N.lat != null ? `<span class="mut">${t('gpsOk')} (${N.lat.toFixed(5)}, ${N.lng.toFixed(5)})</span>` : '';
+const llText = (p, clear) => p.lat != null ? `<span class="mut">${t('gpsOk')} (<bdi dir="ltr">${(+p.lat).toFixed(5)}, ${(+p.lng).toFixed(5)}</bdi>)</span> <button type="button" class="link" ${clear}>${t('gpsClear')}</button>` : '';
+const gpsLine = () => llText(N, 'data-act="gps-x"');
 const locBox = () => { const p = S.plots.get(N.plot_id); return p ? `<p class="mut">${t('tapPlan')}</p>${plan(p, [{ ...N, cur_severity: N.severity || 3 }], { pick: true })}<p id="wh">${esc(where({ x: N.x, y: N.y }, p))}</p>` : `<p class="mut">${t('e_PLACE')}</p>`; };
 const form = () => `${head(t(N.edit ? 'correct' : 'newFoyer'), N.edit ? 'foyer-' + N.edit : 'home')}<form id="fo" class="form" novalidate>
   ${field(t('plot'), `<select id="n-plot_id">${opt('', '—', N.plot_id)}${[...S.plots.values()].filter(p => !p.archived || p.id === N.plot_id).sort((a, b) => a.name.localeCompare(b.name)).map(p => opt(p.id, `${p.name} · ${t(p.crop)}`, N.plot_id)).join('')}</select>`)}
@@ -148,7 +149,7 @@ const form = () => `${head(t(N.edit ? 'correct' : 'newFoyer'), N.edit ? 'foyer-'
   <div>${field(t('problem'), `<select id="n-problem">${problemOptions()}</select>`)}<div id="otherbox" ${N.problem === 'other' ? '' : 'hidden'}>${field(t('describe'), `<input id="n-problem_text" maxlength="120" value="${esc(N.problem_text)}">`)}</div><a class="link" href="#guide">${t('helpId')}</a></div>
   <fieldset><legend>${t('severity')}</legend><div class="chips sevs">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="s${n}" data-act="n-sev" data-v="${n}" aria-pressed="${N.severity === n}"><b>${n}</b>${t('s' + n)}</button>`).join('')}</div></fieldset>
   ${N.edit ? '' : `<fieldset><legend>${t('photos')}</legend><div class="phs"><span id="picks">${picks()}</span>${photoPick('n-file')}</div></fieldset>`}
-  <fieldset><legend>${t('location')}</legend><div id="loc">${locBox()}</div>${preview ? '' : `<button type="button" class="btn sec" data-act="gps">${icon('gps')}${t('gps')}</button>`}<div id="gpsl">${gpsLine()}</div>${field(t('place'), `<input id="n-place" maxlength="120" placeholder="${t('placeHint')}" value="${esc(N.place)}">`)}</fieldset>
+  <fieldset><legend>${t('location')}</legend><div id="loc">${locBox()}</div>${preview ? '' : `<div class="acts"><button type="button" class="btn sec" data-act="gps-map">${icon('map')}${t('pickMap')}</button><button type="button" class="btn sec" data-act="gps">${icon('gps')}${t('gps')}</button></div>`}<div id="gpsl">${gpsLine()}</div>${field(t('place'), `<input id="n-place" maxlength="120" placeholder="${t('placeHint')}" value="${esc(N.place)}">`)}</fieldset>
   <details ${N.edit ? 'open' : ''}><summary>${t('details')}</summary><fieldset><legend>${t('organs')}</legend><div class="chips">${ORGANS.map(o => `<button type="button" data-act="n-org" data-v="${o}" aria-pressed="${N.organs.includes(o)}">${organ(o)}</button>`).join('')}</div></fieldset>
   <div class="two">${field(t('affected'), `<input id="n-affected" type="number" inputmode="numeric" min="0" value="${esc(N.affected)}">`)}${field(t('checked'), `<input id="n-checked" type="number" inputmode="numeric" min="0" value="${esc(N.checked)}">`)}</div>${field(t('date'), `<input id="n-date" type="date" max="${today()}" value="${N.date}">`)}</details>
   ${field(t('notes'), `<textarea id="n-notes" rows="3" maxlength="4000">${esc(N.notes)}</textarea>`)}
@@ -253,10 +254,10 @@ V.summary = () => {
   const ps = [...S.plots.values()].filter(p => l.some(o => o.plot_id === p.id)).sort((a, b) => a.name.localeCompare(b.name, lang, { numeric: true })), map = indexedMap(all, ps);
   return `${head(t('summary'), 'more')}<div class="filters noprint">${field(t('from'), `<input id="rfrom" type="date" value="${R.from}">`)}${field(t('to'), `<input id="rto" type="date" value="${R.to}">`)}${field(t('plot'), `<select id="rplot">${opt('', t('all'), R.plot)}${plotsOn().map(p => opt(p.id, p.name, R.plot)).join('')}</select>`)}${ps.some(p => nSectors(p) > 1) ? field(t('plansOpt'), `<select id="rsplit">${opt('', t('planWhole'), R.split)}${opt('1', t('planSplit'), R.split)}</select>`) : ''}</div>
   ${preview ? '' : `<div class="acts noprint"><button class="btn" data-act="print">${t('print')}</button><button class="btn sec" data-act="csv">${t('csv')}</button></div>`}
-  <article class="rep"><h2 class="rt">${t('repTitle')} · ${esc(S.session.company.name)}</h2><p>${fmtDate(R.from)} → ${fmtDate(R.to)}${R.plot ? ' · ' + esc(S.plots.get(R.plot).name) : ''}</p><div class="kp"><div><b>${l.length}</b>${t('reported')}</div><div><b>${un.length}</b>${t('unresolved')}</div><div><b>${un.filter(o => o.cur_severity >= 4).length}</b>${t('severe')}</div></div>
+  <article class="rep"><header class="rhd"><img src="icon.svg" alt=""><div><b>PhytoVigie</b><span>${t('tagline')}</span></div><p>${t('madeOn', { d: fmtDate(today()) })}<br>${esc(S.session.user.name)}</p></header><h2 class="rt">${t('repTitle')} · ${esc(S.session.company.name)}</h2><p>${fmtDate(R.from)} → ${fmtDate(R.to)}${R.plot ? ' · ' + esc(S.plots.get(R.plot).name) : ''}</p><div class="kp"><div><b>${l.length}</b>${t('reported')}</div><div><b>${un.length}</b>${t('unresolved')}</div><div><b>${un.filter(o => o.cur_severity >= 4).length}</b>${t('severe')}</div></div>
   ${l.length ? `${charts(l)}<h2 class="pb">${t('plansIdx')}</h2><p class="mut">${t('idxNote')}</p>${legend()}<div class="rps">${ps.map(p => plotReport(p, all.filter(x => x.o.plot_id === p.id))).join('')}</div>
   ${map ? `<section class="gm"><h2>${t('gpsMap')}</h2>${map}${all.some(x => x.o.lat == null) ? `<p class="mut">${t('noGpsIdx')} ${all.filter(x => x.o.lat == null).map(x => x.n).join(', ')}</p>` : ''}</section>` : ''}
-  <h2>${t('detail')}</h2><div class="scroll"><table><thead><tr>${['idx', 'date', 'plot', 'type', 'problem', 'severity', 'status', 'incidence', 'location', 'lastSeen', 'author'].map(k => `<th>${t(k)}</th>`).join('')}</tr></thead><tbody>${all.map(({ o, n }) => `<tr><td><b>${n}</b></td><td>${fmtDate(o.date, { day: '2-digit', month: '2-digit', year: '2-digit' })}</td><td>${esc(pname(o))}</td><td>${t(o.category)}</td><td>${esc(title(o))}</td><td>${o.cur_severity} · ${t('s' + o.cur_severity)}</td><td>${t(o.status)}</td><td>${o.checked ? num((o.affected || 0) / o.checked * 100) + ' %' : '—'}</td><td>${esc(where(o, S.plots.get(o.plot_id)) || '—')}</td><td>${fmtDate(o.last_seen, { day: '2-digit', month: '2-digit', year: '2-digit' })}</td><td>${esc(o.author_name)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="mut">${t('noneInPeriod')}</p>`}</article>`;
+  <h2>${t('detail')}</h2><div class="scroll"><table><thead><tr>${['idx', 'date', 'plot', 'type', 'problem', 'severity', 'status', 'incidence', 'location', 'lastSeen', 'author'].map(k => `<th>${t(k)}</th>`).join('')}</tr></thead><tbody>${all.map(({ o, n }) => `<tr><td><b>${n}</b></td><td>${fmtDate(o.date, { day: '2-digit', month: '2-digit', year: '2-digit' })}</td><td>${esc(pname(o))}</td><td>${t(o.category)}</td><td>${esc(title(o))}</td><td>${o.cur_severity} · ${t('s' + o.cur_severity)}</td><td>${t(o.status)}</td><td>${o.checked ? num((o.affected || 0) / o.checked * 100) + ' %' : '—'}</td><td>${esc(where(o, S.plots.get(o.plot_id)) || '—')}</td><td>${fmtDate(o.last_seen, { day: '2-digit', month: '2-digit', year: '2-digit' })}</td><td>${esc(o.author_name)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="mut">${t('noneInPeriod')}</p>`}<footer class="rft"><b>PhytoVigie</b> · ${t('devBy')} <b>IAINAS</b> — ${t('devSub')} · <bdi>iainas.com</bdi></footer></article>`;
 };
 function csv() {
   // Une cellule qui commence par = + - @ serait lue comme une formule par Excel.
@@ -270,8 +271,9 @@ const syncText = () => { const bad = S.queue.filter(q => q.error).length, n = S.
 V.more = () => `${head(t('more'))}<div class="cols"><section>${role() === 'admin' ? '' : `<a class="mi" href="#plots">${icon('plots')}${t('plots')}</a>${chief() ? `<a class="mi" href="#team">${icon('team')}${t('team')}</a>` : ''}<a class="mi" href="#summary">${icon('summary')}${t('summary')}</a>
   <h2>${t('sync')}</h2><p id="sy">${syncText()}</p>${S.queue.some(q => q.error) ? `<p class="mut">${[...new Set(S.queue.filter(q => q.error).map(q => t('e_' + q.error)))].join(' ')}</p><div class="acts"><button class="btn" data-act="retry">${t('retry')}</button><button class="btn sec bad" data-act="discard">${t('discard')}</button></div>` : `<button class="btn sec" data-act="sync">${icon('sync')}${t('syncNow')}</button>`}`}</section>
   <section><h2>${t('account')}</h2><p><b>${esc(S.session.user.name)}</b><br><span class="mut">${t('r_' + role())} · ${esc(S.session.company.name)}</span></p><div class="acts"><button class="btn sec" data-act="pw">${t('changePw')}</button><button class="btn sec" data-act="out">${t('signOut')}</button></div>
-  <h2>${t('language')}</h2>${langSeg()}<h2>${t('theme')}</h2><div class="seg">${['light', 'dark'].map(k => `<button data-act="theme" data-v="${k}" aria-pressed="${document.documentElement.dataset.theme === k}">${t(k)}</button>`).join('')}</div>${apkLink()}</section></div>`;
+  <h2>${t('language')}</h2>${langSeg()}<h2>${t('theme')}</h2><div class="seg">${['light', 'dark'].map(k => `<button data-act="theme" data-v="${k}" aria-pressed="${document.documentElement.dataset.theme === k}">${t(k)}</button>`).join('')}</div>${apkLink()}${sign()}</section></div>`;
 const apkLink = () => native || preview || /iPhone|iPad/.test(navigator.userAgent) ? '' : `<p class="apk"><a class="btn sec" href="PhytoVigie.apk" download>${t('getApk')}</a><small class="mut">${t('apkHelp')}</small></p>`;
+const sign = () => `<p class="by">${t('devBy')} <a href="https://iainas.com" target="_blank" rel="noopener">IAINAS</a><br><small>${t('devSub')}</small></p>`;
 const langSeg = () => `<div class="seg">${Object.entries(LANGS).map(([k, v]) => `<button type="button" data-act="lang" data-v="${k}" lang="${k}" aria-pressed="${lang === k}">${v}</button>`).join('')}</div>`;
 
 // ───────────── Connexion ─────────────
@@ -279,7 +281,7 @@ const logo = () => `<span class="logo"><img src="icon.svg" alt="">PhytoVigie</sp
 const DEMO = [['demo', 'Ali', 'r_principal'], ['demo', 'Sara', 'r_agent'], ['iainas', 'Admin', 'r_admin']];
 const loginView = () => `<main class="login"><div class="art" aria-hidden="true">${['interveinal', 'spots', 'mines', 'yellow', 'mosaic', 'powder', 'margin', '', 'web'].map(p => leaf(p)).join('')}</div><div class="lb">${logo()}<p class="mut">${t('tagline')}</p>${langSeg()}
   ${demo ? `<h1>${t('demoAs')}</h1><div class="who">${DEMO.map((d, i) => `<button class="btn ${i ? 'sec' : ''}" data-act="demo-in" data-i="${i}">${t(d[2])}</button>`).join('')}</div><p class="err" role="alert"></p>${configured ? `<button class="link" data-act="demo-off">${t('leaveDemo')}</button>` : ''}`
-  : `<h1>${t('login')}</h1><p class="mut">${t(S.expired ? 'relogin' : 'loginHint')}</p><form id="flog" class="form">${field(t('code'), `<input id="l-code" required autocapitalize="none" autocomplete="organization" value="${esc(ls.get('pv_code') || '')}">`)}${field(t('userName'), `<input id="l-name" required autocomplete="username" value="${esc(ls.get('pv_name') || '')}">`)}${field(t('password'), `<input id="l-pw" type="password" required autocomplete="current-password">`)}<p class="err" role="alert"></p><button class="btn wide">${t('signIn')}</button></form><button class="link" data-act="demo-on">${t('tryDemo')}</button>`}${apkLink()}</div></main>`;
+  : `<h1>${t('login')}</h1><p class="mut">${t(S.expired ? 'relogin' : 'loginHint')}</p><form id="flog" class="form">${field(t('code'), `<input id="l-code" required autocapitalize="none" autocomplete="organization" value="${esc(ls.get('pv_code') || '')}">`)}${field(t('userName'), `<input id="l-name" required autocomplete="username" value="${esc(ls.get('pv_name') || '')}">`)}${field(t('password'), `<input id="l-pw" type="password" required autocomplete="current-password">`)}<p class="err" role="alert"></p><button class="btn wide">${t('signIn')}</button></form><button class="link" data-act="demo-on">${t('tryDemo')}</button>`}${apkLink()}${sign()}</div></main>`;
 async function doLogin(code, name, pw, btn) {
   const er = $('.err'); er.textContent = demo ? t('demoLoad') : ''; btn.disabled = true;
   try { await store.login(code, name, pw); if (!demo) { ls.set('pv_code', code); ls.set('pv_name', name); } remote.users = {}; remote.companies = null; history.replaceState(null, '', '#' + first()); render(); store.sync(); }
@@ -298,6 +300,27 @@ async function submitDialog() {
 function fail(e) { if (e.message === 'SESSION') { dlg.open && dlg.close(); S.expired = true; render(); } else toast(t(e.message === 'NETWORK' ? 'e_NETWORK' : e.message === 'FORBIDDEN' ? 'e_FORBIDDEN' : 'e_SERVER')); }
 let tm; function toast(s) { const e = $('#toast'); e.textContent = s; e.className = 'on'; clearTimeout(tm); tm = setTimeout(() => { e.className = ''; }, 4500); }
 
+// Choix manuel d'un point : toucher la carte ou déplacer l'épingle. Fenêtre à part, car elle peut s'ouvrir par-dessus celle d'une parcelle.
+let mapDlg;
+async function pickOnMap(cur, plot, skip) {
+  const L = (await import('leaflet')).default, d = mapDlg = document.createElement('dialog'); d.className = 'mapd';
+  d.innerHTML = `<h2>${t('pickMap')}</h2><p class="mut">${t('pickHelp')}</p><div class="pm" dir="ltr"></div><p class="err" role="alert"></p><div class="acts"><button type="button" class="btn ok" disabled>${t('usePoint')}</button><button type="button" class="btn sec me">${icon('gps')}${t('myPos')}</button><button type="button" class="btn sec no">${t('cancel')}</button></div>`;
+  document.body.append(d); d.showModal();
+  const m = L.map($('.pm', d)), others = plotsOn().filter(p => p.lat != null && p.id !== skip); let pin, res = null;
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).on('tileerror', () => { $('.err', d).textContent = t('mapOff'); }).on('tileload', () => { $('.err', d).textContent = ''; }).addTo(m);
+  m.attributionControl.setPrefix('Leaflet');
+  if (cur.lat != null) m.setView([cur.lat, cur.lng], 17); else if (plot?.lat != null) m.setView([plot.lat, plot.lng], 17);
+  else if (others.length) m.fitBounds(L.latLngBounds(others.map(p => [p.lat, p.lng])).pad(.3), { maxZoom: 16 }); else m.setView([29.500, -8.500], 6);
+  for (const p of others) L.circleMarker([p.lat, p.lng], { radius: 9, weight: 2, color: '#0f6570', fillOpacity: .15, interactive: false }).bindTooltip(esc(p.name), { permanent: true, direction: 'top', className: 'pn' }).addTo(m);
+  const put = ll => { if (pin) pin.setLatLng(ll); else pin = L.marker(ll, { draggable: true, autoPan: true, keyboard: true, title: t('pickMap'), icon: L.divIcon({ className: 'pin', iconSize: [36, 46], iconAnchor: [18, 44], html: '<svg viewBox="0 0 36 46"><path d="M18 44C8 30 3 24 3 16a15 15 0 0 1 30 0c0 8-5 14-15 28z" fill="#c23a22" stroke="#fff" stroke-width="2.500"/><circle cx="18" cy="16" r="5.500" fill="#fff"/></svg>' }) }).addTo(m); $('.ok', d).disabled = false; };
+  if (cur.lat != null) put([cur.lat, cur.lng]);
+  m.on('click', e => put(e.latlng.wrap()));
+  $('.me', d).onclick = async e => { const b = e.currentTarget; b.disabled = true; try { const c = await locate(); if (d.open) { put([c.latitude, c.longitude]); m.setView([c.latitude, c.longitude], 17); } } catch { if (d.open) $('.err', d).textContent = t('gpsKo'); } b.disabled = false; };
+  $('.ok', d).onclick = () => { const c = pin.getLatLng().wrap(); res = { lat: +c.lat.toFixed(6), lng: +c.lng.toFixed(6) }; d.close(); };
+  $('.no', d).onclick = () => d.close();
+  return new Promise(ok => d.addEventListener('close', () => { m.remove(); d.remove(); mapDlg = null; ok(res); }, { once: true }));
+}
+
 const locate = () => new Promise((ok, ko) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok(p.coords), ko, { enableHighAccuracy: true, timeout: 15000 }) : ko());
 const A = {
   lang: d => { setLang(d.v); render(); }, theme: d => { theme(d.v); ls.set('pv_theme', d.v); render(true); },
@@ -312,6 +335,8 @@ const A = {
   'n-org': (d, b) => { N.organs = N.organs.includes(d.v) ? N.organs.filter(x => x !== d.v) : [...N.organs, d.v]; b.ariaPressed = N.organs.includes(d.v); },
   'ph-x': d => { N.photos.splice(+d.i, 1); $('#picks').innerHTML = picks(); },
   gps: async (d, b) => { b.disabled = true; try { const c = await locate(); N.lat = c.latitude; N.lng = c.longitude; if ($('#gpsl')) $('#gpsl').innerHTML = gpsLine(); } catch { toast(t('gpsKo')); } b.disabled = false; },
+  'gps-x': () => { N.lat = N.lng = null; $('#gpsl').innerHTML = ''; },
+  'gps-map': async () => { const cur = N, c = await pickOnMap(N, S.plots.get(N.plot_id)); if (c && N === cur) { N.lat = c.lat; N.lng = c.lng; if ($('#gpsl')) $('#gpsl').innerHTML = gpsLine(); } },
   pat: (d, b) => { Gd.pat = Gd.pat === d.v ? '' : d.v; $$('.pats button').forEach(x => { x.ariaPressed = x === b && Gd.pat !== ''; }); $('#glist').innerHTML = guideList(); if (Gd.pat) $('#glist').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
   use: d => { const c = byKey[d.v]; if (!N || N.edit) N = blank(); N.problem = c.key; N.category = c.cat; go('report'); },
   photo: async d => { dialog('', `<div class="full"><img src="${esc([...S.photos.values()].flat().find(p => p.id === d.id)?.thumb)}" alt=""></div>`); try { const u = URL.createObjectURL(await store.photoBlob(d.id)); $('.full img', dlg).src = u; dlg.addEventListener('close', () => URL.revokeObjectURL(u), { once: true }); } catch { const e = $('.err', dlg); if (e) e.textContent = t('photoOff'); } },
@@ -324,9 +349,11 @@ const A = {
   'obs-del': d => dialog(t('delTitle'), `<p>${t('delHelp')}</p>` + field(t('reason'), '<input id="d-r" required minlength="3" maxlength="500">'), true, async v => { if (v('d-r').trim().length < 3) throw new Error('REASON'); await store.push([{ op: 'obs.delete', d: { obs_id: d.id, reason: v('d-r').trim() } }]); go('foyers'); }, 'del', 'red'),
   'plot-edit': d => {
     const p = S.plots.get(d.id) || { kind: 'serre', crop: 'tomate', rows: 20 }; let ll = p.lat != null ? { lat: p.lat, lng: p.lng } : {};
-    dialog(t(d.id ? 'edit' : 'newPlot'), field(t('name'), `<input id="pl-name" required maxlength="80" value="${esc(p.name)}">`) + `<div class="two">${field(t('type'), `<select id="pl-kind">${['serre', 'champ'].map(k => opt(k, t(k), p.kind)).join('')}</select>`)}${field(t('crop'), `<select id="pl-crop">${CROPS.map(c => opt(c, t(c), p.crop)).join('')}</select>`)}${field(t('variety'), `<input id="pl-variety" maxlength="80" value="${esc(p.variety)}">`)}${field(t('area'), `<input id="pl-area" type="number" step="any" min="0" value="${esc(p.area_ha)}">`)}${field(t('rows'), `<input id="pl-rows" type="number" min="1" max="500" required value="${esc(p.rows)}">`)}${field(t('divide'), `<select id="pl-sectors">${Array.from({ length: Math.max(20, p.sectors || 1) }, (_, i) => opt(i + 1, i ? t('nSectors', { n: i + 1 }) : t('whole'), p.sectors || 1)).join('')}</select>`)}${field(t('planted'), `<input id="pl-planted" type="date" value="${esc(p.planted)}">`)}</div><p class="mut">${t('sectorHint')}</p><button type="button" class="btn sec" id="pl-gps" ${preview ? 'hidden' : ''}>${icon('gps')}${t('gps')}</button><p class="mut" id="pl-ll">${ll.lat != null ? t('gpsOk') : ''}</p>${d.id ? `<label class="ck"><input type="checkbox" id="pl-arch" ${p.archived ? 'checked' : ''}>${t('archive')}</label>` : ''}`, true,
+    dialog(t(d.id ? 'edit' : 'newPlot'), field(t('name'), `<input id="pl-name" required maxlength="80" value="${esc(p.name)}">`) + `<div class="two">${field(t('type'), `<select id="pl-kind">${['serre', 'champ'].map(k => opt(k, t(k), p.kind)).join('')}</select>`)}${field(t('crop'), `<select id="pl-crop">${CROPS.map(c => opt(c, t(c), p.crop)).join('')}</select>`)}${field(t('variety'), `<input id="pl-variety" maxlength="80" value="${esc(p.variety)}">`)}${field(t('area'), `<input id="pl-area" type="number" step="any" min="0" value="${esc(p.area_ha)}">`)}${field(t('rows'), `<input id="pl-rows" type="number" min="1" max="500" required value="${esc(p.rows)}">`)}${field(t('divide'), `<select id="pl-sectors">${Array.from({ length: Math.max(20, p.sectors || 1) }, (_, i) => opt(i + 1, i ? t('nSectors', { n: i + 1 }) : t('whole'), p.sectors || 1)).join('')}</select>`)}${field(t('planted'), `<input id="pl-planted" type="date" value="${esc(p.planted)}">`)}</div><p class="mut">${t('sectorHint')}</p><div class="acts" ${preview ? 'hidden' : ''}><button type="button" class="btn sec" id="pl-map">${icon('map')}${t('pickMap')}</button><button type="button" class="btn sec" id="pl-gps">${icon('gps')}${t('gps')}</button></div><div id="pl-ll"></div>${d.id ? `<label class="ck"><input type="checkbox" id="pl-arch" ${p.archived ? 'checked' : ''}>${t('archive')}</label>` : ''}`, true,
       async v => { if (!v('pl-name').trim()) throw new Error('INVALID'); if (+v('pl-sectors') > +v('pl-rows')) throw new Error('SECTORS'); await store.push([{ op: 'plot.save', d: { id: d.id || uid(), name: v('pl-name').trim(), kind: v('pl-kind'), crop: v('pl-crop'), variety: v('pl-variety').trim() || null, area_ha: v('pl-area') === '' ? null : +v('pl-area'), rows: +v('pl-rows'), sectors: +v('pl-sectors'), planted: v('pl-planted') || null, lat: ll.lat ?? null, lng: ll.lng ?? null, archived: $('#pl-arch', dlg)?.checked || false } }]); toast(t('done')); });
-    $('#pl-gps').onclick = async e => { const b = e.currentTarget; b.disabled = true; try { const c = await locate(); ll = { lat: c.latitude, lng: c.longitude }; if ($('#pl-ll')) $('#pl-ll').textContent = t('gpsOk'); } catch { toast(t('gpsKo')); } b.disabled = false; };
+    const showLL = () => { const e = $('#pl-ll'); if (!e) return; e.innerHTML = llText(ll, 'id="pl-x"'); if ($('#pl-x')) $('#pl-x').onclick = () => { ll = {}; showLL(); }; }; showLL();
+    $('#pl-map').onclick = async () => { const c = await pickOnMap(ll, null, d.id); if (c) { ll = c; showLL(); } };
+    $('#pl-gps').onclick = async e => { const b = e.currentTarget; b.disabled = true; try { const c = await locate(); ll = { lat: c.latitude, lng: c.longitude }; showLL(); } catch { toast(t('gpsKo')); } b.disabled = false; };
   },
   'plot-del': d => {
     const p = S.plots.get(d.id), n = alive().filter(o => o.plot_id === d.id).length;
@@ -380,7 +407,7 @@ function render(keep) {
   scrollTo(0, keep ? y : 0);
   if (v === 'foyers' && F.view === 'map') drawMap();
 }
-addEventListener('hashchange', () => { dlg.open && dlg.close(); render(); });
+addEventListener('hashchange', () => { mapDlg?.close(); dlg.open && dlg.close(); render(); });
 store.onChange(() => {
   if (!S.session || S.expired) return render();
   const v = route()[0], b = $('#syb'); if (b) { b.className = 'syb ' + S.state; $('span', b).textContent = syncText(); }
@@ -394,7 +421,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) stor
 setInterval(() => { if (!document.hidden) store.sync(); }, 60000);
 
 // Bouton retour d'Android : ferme une fenêtre ouverte avant de changer d'écran.
-window.pvBack = () => dlg.open && (dlg.close(), true);
+window.pvBack = () => mapDlg ? (mapDlg.close(), true) : dlg.open && (dlg.close(), true);
 const loaded = loadConfig();
 loaded.then(() => store.resume()).catch(e => { console.error(e); return false; }).then(() => { render(); store.sync(); });
 if ('serviceWorker' in navigator && !native) loaded.then(() => preview || navigator.serviceWorker.register('sw.js')).catch(() => {});
